@@ -1,0 +1,25 @@
+CHIP Zero16 {
+    IN
+        in[16], b;
+    OUT
+        out[16];
+
+    PARTS:
+        Not(in=b, out=notb);
+        And(a=in[0], b=notb, out=out[0]); 
+        And(a=in[1], b=notb, out=out[1]); 
+        And(a=in[2], b=notb, out=out[2]); 
+        And(a=in[3], b=notb, out=out[3]); 
+        And(a=in[4], b=notb, out=out[4]); 
+        And(a=in[5], b=notb, out=out[5]); 
+        And(a=in[6], b=notb, out=out[6]); 
+        And(a=in[7], b=notb, out=out[7]); 
+        And(a=in[8], b=notb, out=out[8]); 
+        And(a=in[9], b=notb, out=out[9]); 
+        And(a=in[10], b=notb, out=out[10]); 
+        And(a=in[11], b=notb, out=out[11]); 
+        And(a=in[12], b=notb, out=out[12]); 
+        And(a=in[13], b=notb, out=out[13]); 
+        And(a=in[14], b=notb, out=out[14]); 
+        And(a=in[15], b=notb, out=out[15]); 
+}

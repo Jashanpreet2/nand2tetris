@@ -24,7 +24,7 @@ set argument[4] 300,
 set argument[5] 3010,
 set argument[6] 4010,
 
-repeat 10 {
+repeat 30 {
 	vmstep;
 }
 

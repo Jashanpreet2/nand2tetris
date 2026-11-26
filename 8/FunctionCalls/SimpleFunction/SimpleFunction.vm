@@ -14,4 +14,9 @@ function SimpleFunction.test 2
 	add
 	push argument 1
 	sub
+	call SimpleFunction.other 0
+	return
+
+function SimpleFunction.other 0
+	push constant 50
 	return

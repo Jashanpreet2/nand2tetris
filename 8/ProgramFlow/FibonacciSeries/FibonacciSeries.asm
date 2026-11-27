@@ -145,7 +145,7 @@ A=M
 
 M=D
 //label LOOP
-(i0)
+(i2)
 //push argument 0
 
 
@@ -167,15 +167,15 @@ M=D
 M=M-1
 A=M
 D=M
-@i1
+@i3
 
 D;JNE
 //goto END
-@i2
+@i4
 
     0;JMP
     //label COMPUTE_ELEMENT
-(i1)
+(i3)
 //push that 0
 
 
@@ -343,8 +343,8 @@ A=M
 
 M=D
 //goto LOOP
-@i0
+@i2
 
     0;JMP
     //label END
-(i2)
+(i4)

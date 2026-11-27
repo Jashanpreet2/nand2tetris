@@ -1,5 +1,5 @@
 //function SimpleFunction.test 2
-(i0)
+(i2)
 
     @SP
     D=M
@@ -133,6 +133,16 @@ M=D+M
     //lcl
     //lcl
     //sp
+
+    // local = saved lcl
+    // Save ret address in R13
+    @5
+    D=A
+    @LCL
+    A=M-D
+    D=M
+    @R13
+    M=D
     
     // arg = ret value
     @SP
@@ -142,12 +152,13 @@ M=D+M
     A=M
     M=D
 
-    //sp = arg
+    //sp = *arg+1
     @ARG
     D=M+1
     @SP
     M=D
 
+    @5008
     //arg = saved arg
     @3
     D=A
@@ -172,17 +183,6 @@ M=D+M
     A=M-D
     D=M
     @THAT
-    M=D
-
-    // local = saved lcl
-    // Save ret address in R13
-    @5
-    D=A
-    @LCL
-    A=M-D
-    D=M
-
-    @R13
     M=D
 
     // Change lcl address to the initial

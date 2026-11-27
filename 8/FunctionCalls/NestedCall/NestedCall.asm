@@ -1,3 +1,98 @@
+@256
+    D=A
+    @SP
+    M=D
+    
+    //arg <- sp right now
+    //arg
+    //ret addr
+    //saved lcl
+    //saved arg
+    //saved this
+    //saved that
+    //lcl
+    //lcl
+    //sp
+
+    // ARG=SP
+    //SP=arg+nargs
+    //SP = retaddr
+    //SP+1=LCL
+    //SP+2=ARG
+    //SP+3=this
+    //SP+4=THAT
+    //sp=sp+5
+    
+    // TEMP FOR LATER, R14=SP
+    @0
+    D=A
+    @SP
+    D=M-D
+    @R14
+    M=D
+    
+    //*SP = retaddr
+    @i1
+
+    D=A
+    @SP
+    A=M
+    M=D
+    // SP += 1
+    @SP
+    M=M+1
+
+    //*SP=LCL
+    @LCL
+    D=M
+    @SP
+    A=M
+    M=D
+    // SP += 1
+    @SP
+    M=M+1
+
+    // *SP=ARG
+    @ARG
+    D=M
+    @SP
+    A=M
+    M=D
+    // SP += 1
+    @SP
+    M=M+1
+
+    // *SP=this
+    @THIS
+    D=M
+    @SP
+    A=M
+    M=D
+    // SP += 1
+    @SP
+    M=M+1
+
+    // *SP=THAT
+    @THAT
+    D=M
+    @SP
+    A=M
+    M=D
+    // SP += 1
+    @SP
+    M=M+1 
+    
+    // Arg = temp at R14
+    @R14
+    D=M
+    @ARG
+    M=D
+    @i0
+
+    0;JMP
+    (i1)
+
+
 //function Sys.init 0
 (i0)
 
@@ -71,7 +166,7 @@ M=D
     //SP+4=THAT
     //sp=sp+5
     
-    // TEMP FOR LATER R14=SP
+    // TEMP FOR LATER, R14=SP
     @0
     D=A
     @SP
@@ -80,7 +175,7 @@ M=D
     M=D
     
     //*SP = retaddr
-    @i2
+    @i3
 
     D=A
     @SP
@@ -135,10 +230,10 @@ M=D
     D=M
     @ARG
     M=D
-    @i1
+    @i2
 
     0;JMP
-    (i2)
+    (i3)
 
 
 //pop temp 1
@@ -152,13 +247,13 @@ D=M
 
 M=D
 //label LOOP
-(i3)
+(i4)
 //goto LOOP
-@i3
+@i4
 
     0;JMP
     //function Sys.main 5
-(i1)
+(i2)
 
     @SP
     D=M
@@ -341,7 +436,7 @@ M=D
     //SP+4=THAT
     //sp=sp+5
     
-    // TEMP FOR LATER R14=SP
+    // TEMP FOR LATER, R14=SP
     @1
     D=A
     @SP
@@ -350,7 +445,7 @@ M=D
     M=D
     
     //*SP = retaddr
-    @i5
+    @i6
 
     D=A
     @SP
@@ -405,10 +500,10 @@ M=D
     D=M
     @ARG
     M=D
-    @i4
+    @i5
 
     0;JMP
-    (i5)
+    (i6)
 
 
 //pop temp 0
@@ -560,6 +655,16 @@ M=D+M
     //lcl
     //lcl
     //sp
+
+    // local = saved lcl
+    // Save ret address in R13
+    @5
+    D=A
+    @LCL
+    A=M-D
+    D=M
+    @R13
+    M=D
     
     // arg = ret value
     @SP
@@ -569,7 +674,7 @@ M=D+M
     A=M
     M=D
 
-    //sp = arg
+    //sp = *arg+1
     @ARG
     D=M+1
     @SP
@@ -583,7 +688,7 @@ M=D+M
     A=M-D
     D=M
     @ARG
-    M=D+1
+    M=D
 
     //this = saved this
     @2
@@ -602,17 +707,6 @@ M=D+M
     @THAT
     M=D
 
-    // local = saved lcl
-    // Save ret address in R13
-    @5
-    D=A
-    @LCL
-    A=M-D
-    D=M
-
-    @R13
-    M=D
-
     // Change lcl address to the initial
     @4
     D=A
@@ -626,7 +720,7 @@ M=D+M
     A=M
     0;JMP
     //function Sys.add12 0
-(i4)
+(i5)
 
     @SP
     D=M
@@ -724,6 +818,16 @@ M=D+M
     //lcl
     //lcl
     //sp
+
+    // local = saved lcl
+    // Save ret address in R13
+    @5
+    D=A
+    @LCL
+    A=M-D
+    D=M
+    @R13
+    M=D
     
     // arg = ret value
     @SP
@@ -733,7 +837,7 @@ M=D+M
     A=M
     M=D
 
-    //sp = arg
+    //sp = *arg+1
     @ARG
     D=M+1
     @SP
@@ -747,7 +851,7 @@ M=D+M
     A=M-D
     D=M
     @ARG
-    M=D+1
+    M=D
 
     //this = saved this
     @2
@@ -764,17 +868,6 @@ M=D+M
     A=M-D
     D=M
     @THAT
-    M=D
-
-    // local = saved lcl
-    // Save ret address in R13
-    @5
-    D=A
-    @LCL
-    A=M-D
-    D=M
-
-    @R13
     M=D
 
     // Change lcl address to the initial

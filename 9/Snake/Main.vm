@@ -1,0 +1,27 @@
+function Main.xtopx 0
+    push argument 0
+    pop pointer 0
+    push argument 1
+    push constant 16
+    call Math.multiply 2
+    return
+function Main.ytopy 0
+    push argument 0
+    pop pointer 0
+    push argument 1
+    push constant 16
+    call Math.multiply 2
+    return
+function Main.main 2
+    push constant 31
+    pop local 0
+    push constant 15
+    pop local 1
+    push constant 496
+    push constant 240
+    push constant 511
+    push constant 255
+    call Screen.drawRectangle 4
+    pop temp 0
+    push constant 0
+    return

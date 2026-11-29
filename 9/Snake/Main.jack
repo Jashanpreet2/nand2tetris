@@ -1,0 +1,17 @@
+class Main {
+    method int xtopx(int x) {
+        return x * 16;
+    }
+    method int ytopy(int y) {
+        return y * 16;
+    }
+
+    function void main() {
+        var int x;
+        var int y;
+        let x = 31;
+        let y = 15;
+        do Screen.drawRectangle(496, 240, 511, 255);
+        return;
+    }
+}

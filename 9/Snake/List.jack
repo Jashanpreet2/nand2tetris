@@ -1,0 +1,8 @@
+class List {
+    field Square square;
+    field List list;
+
+    constructor List new(Square car, List cdr) {
+        return this;
+    }
+}

@@ -1,12 +1,15 @@
 mod commands;
 use commands::*;
+use std::cmp::max;
 use std::collections::HashMap;
 use std::fs;
 use std::io::BufRead;
 use std::io::BufReader;
 use std::io::Read;
 use std::io::Write;
+use std::ops::Deref;
 use std::path::Path;
+use std::path::PathBuf;
 use std::sync::atomic;
 use std::sync::atomic::AtomicU16;
 use std::sync::atomic::Ordering::Relaxed;
@@ -163,7 +166,7 @@ fn parse_push(line: &str) -> String {
         _ => panic!("Segment type does not match"),
     };
 
-    let index = parts[2].parse::<u16>().expect("to parse to u16");
+    let index = parts[2].parse::<u16>().unwrap();
 
     if matches!(segment_type, CONSTANT) {
         return CONST_PUSH.replace("{index}", &index.to_string());
@@ -176,7 +179,7 @@ fn parse_push(line: &str) -> String {
     let get_seg_addr = get_segment_addr(
         false,
         &segment_type,
-        parts[2].parse::<u16>().expect("to parse to u16"),
+        parts[2].parse::<u16>().unwrap(),
     );
     return PUSH.replace("{getSegAddr}", &get_seg_addr);
 }
@@ -199,7 +202,7 @@ fn parse_pop(line: &str) -> String {
     let get_seg_addr = get_segment_addr(
         true,
         &segment_type,
-        parts[2].parse::<u16>().expect("to parse to u16"),
+        parts[2].parse::<u16>().unwrap(),
     );
     return POP.replace("{getSegAddrPreserved}", &get_seg_addr);
 }
@@ -233,7 +236,7 @@ fn write_label(s: &str, label_to_labelindex: &mut HashMap<String, u16>) -> Strin
     if label_to_labelindex.contains_key(&label_name) {
         label_index = label_to_labelindex
             .get(&label_name)
-            .expect("to find key")
+            .unwrap()
             .clone();
     } else {
         label_index = get_next_labelindex();
@@ -250,7 +253,7 @@ fn write_goto(s: &str, label_to_labelindex: &mut HashMap<String, u16>) -> String
     if label_to_labelindex.contains_key(&label_name) {
         label_index = label_to_labelindex
             .get(&label_name)
-            .expect("to find key")
+            .unwrap()
             .clone();
     } else {
         label_index = get_next_labelindex();
@@ -270,7 +273,7 @@ fn write_if_goto(s: &str, label_to_labelindex: &mut HashMap<String, u16>) -> Str
     if label_to_labelindex.contains_key(&label_name) {
         label_index = label_to_labelindex
             .get(&label_name)
-            .expect("to find key")
+            .unwrap()
             .clone();
     } else {
         label_index = get_next_labelindex();
@@ -295,12 +298,12 @@ fn write_function(s: &str, label_to_labelindex: &mut HashMap<String, u16>) -> St
     let mut asm = String::new();
     let parts = s.split(" ").collect::<Vec<&str>>();
     let function_name = parts[1];
-    let n_locals = parts[2].parse::<u16>().expect("to parse to u16");
+    let n_locals = parts[2].parse::<u16>().unwrap();
     let label_index: u16;
     if label_to_labelindex.contains_key(function_name) {
         label_index = label_to_labelindex
             .get(function_name)
-            .expect("To get the labelindex")
+            .unwrap()
             .clone();
     } else {
         label_index = get_next_labelindex();
@@ -342,13 +345,13 @@ fn write_call(s: &str, label_to_labelindex: &mut HashMap<String, u16>) -> String
     if label_to_labelindex.contains_key(function_name) {
         function_label_index = label_to_labelindex
             .get(function_name)
-            .expect("To get the labelindex")
+            .unwrap()
             .clone();
     } else {
         function_label_index = get_next_labelindex();
         label_to_labelindex.insert(function_name.to_string(), function_label_index);
     }
-    let n_args = parts[2].parse::<u16>().expect("to parse to u16");
+    let n_args = parts[2].parse::<u16>().unwrap();
     let access_function_asm = get_label_access_cmd(&function_label_index);
     let return_label_index = &get_next_labelindex();
     let ret_label_create = get_label_create_cmd(return_label_index);
@@ -375,7 +378,7 @@ fn write_call(s: &str, label_to_labelindex: &mut HashMap<String, u16>) -> String
     //SP+4=THAT
     //sp=sp+5
     
-    // TEMP FOR LATER R14=SP
+    // TEMP FOR LATER, R14=SP
     @{n_args}
     D=A
     @SP
@@ -459,6 +462,16 @@ fn write_return() -> String {
     //lcl
     //lcl
     //sp
+
+    // local = saved lcl
+    // Save ret address in R13
+    @5
+    D=A
+    @LCL
+    A=M-D
+    D=M
+    @R13
+    M=D
     
     // arg = ret value
     @SP
@@ -482,7 +495,7 @@ fn write_return() -> String {
     A=M-D
     D=M
     @ARG
-    M=D+1
+    M=D
 
     //this = saved this
     @2
@@ -501,17 +514,6 @@ fn write_return() -> String {
     @THAT
     M=D
 
-    // local = saved lcl
-    // Save ret address in R13
-    @5
-    D=A
-    @LCL
-    A=M-D
-    D=M
-
-    @R13
-    M=D
-
     // Change lcl address to the initial
     @4
     D=A
@@ -528,21 +530,30 @@ fn write_return() -> String {
     .to_string();
 }
 
-fn get_path_contents(path: &Path) -> String {
+fn is_sys_vm(fpath: &PathBuf) -> bool {
+    return fpath.file_name().unwrap().eq("Sys.vm");
+}
+fn get_path_contents(path: &Path) -> (Vec<PathBuf>, bool) {
+    let mut files: Vec<PathBuf> = Vec::new();
     if !Path::is_dir(path) {
-        return fs::read_to_string(path).expect("To read successfully");
+        return (vec![path.to_path_buf()], is_sys_vm(&path.to_path_buf()));
     }
-    let mut res = String::new();
-    for file in fs::read_dir(path).expect("To read") {
-        let fpath = file.expect("To be okay").path();
-        if !fpath.extension().is_some_and(|ext| ext =="vm") {
-            println!("{} does not end in .vm", fpath.into_string().expect(""));
+    let mut has_sys_vm = false;
+    for file in fs::read_dir(path).unwrap() {
+        let fpath = file.unwrap().path();
+        if !fpath.extension().is_some_and(|ext| ext == "vm") || !fpath.is_file() {
+            println!("{} does not end in .vm", fpath.to_str().unwrap());
             continue;
         }
-        res += fs::read_to_string(fpath).expect("To read").as_str();
-        res += "\n"
+        if is_sys_vm(&fpath) {
+            has_sys_vm = true;
+            println!("Found sys.vm");
+            files.insert(0, fpath);
+        } else {
+            files.push(fpath);
+        }
     }
-    return res;
+    return (files, has_sys_vm);
 }
 
 fn main() {
@@ -552,79 +563,107 @@ fn main() {
 
     let file_name_without_ext = path
         .file_name()
-        .expect("to get file name")
+        .unwrap()
         .to_str()
-        .expect("to get str")
+        .unwrap()
         .split(".")
         .collect::<Vec<&str>>()[0];
     let parent_dir;
     if path.is_dir() {
         parent_dir = path
     } else {
-        parent_dir = path.parent().expect("To give parent");
+        parent_dir = path.parent().unwrap();
     }
     let mut out_file =
         fs::File::create(parent_dir.join(file_name_without_ext.to_string() + ".asm"))
-            .expect("To create out_file");
-    let code = get_path_contents(path);
-    println!("code: {}", code);
-    for l in code.split("\n") {
-        // Preprocessing
-        let mut s = l.split("//").collect::<Vec<&str>>()[0];
-        s = s.trim();
-        if s.len() == 0 {
-            continue;
+            .unwrap();
+
+    let mut bootloader = "@256
+    D=A
+    @SP
+    M=D
+    "
+    .to_string();
+    bootloader += write_call("call Sys.init 0", &mut label_to_labelindex).as_str();
+    let (fpaths, has_sys_vm) = get_path_contents(path);
+    if has_sys_vm {
+        out_file.write(bootloader.as_bytes()).unwrap();
+    }
+    let mut static_base: u16 = 0;
+    let mut cur_file_max_static_addr = 0;
+    for fpath in fpaths {
+        for l in fs::read_to_string(fpath).unwrap().split("\n") {
+            // Preprocessing
+            let mut s = l.split("//").collect::<Vec<&str>>()[0];
+            s = s.trim();
+            if s.len() == 0 {
+                continue;
+            }
+
+            let mut newcmd;
+            if s.starts_with("push") || s.starts_with("pop") {
+                let parts = s.split(" ").collect::<Vec<&str>>();
+                let addr;
+                if parts[1].eq("static") {
+                    addr = static_base + parts[2].parse::<u16>().unwrap();
+                    cur_file_max_static_addr = max(cur_file_max_static_addr, addr);
+                    newcmd = parts[0..2].join(" ") + " ";
+                    newcmd += addr.to_string().as_str();
+                    s = newcmd.as_str();
+                };
+            }
+            let temp: String;
+            let add = match s {
+                // Arithemeti/Logical
+                "add" => ADD,
+                "sub" => SUB,
+                "neg" => NEG,
+                "eq" => &EQ.replace("{index}", &get_next_labelindex().to_string()),
+                "gt" => &GT.replace("{index}", &get_next_labelindex().to_string()),
+                "lt" => &LT.replace("{index}", &get_next_labelindex().to_string()),
+                "and" => AND,
+                "or" => OR,
+                "not" => NOT,
+
+                // Memory access
+                s if s.starts_with("push") => &parse_push(&s),
+                s if s.starts_with("pop") => &parse_pop(&s),
+
+                // Control flow
+                s if s.starts_with("label") => {
+                    temp = write_label(&s, &mut label_to_labelindex);
+                    temp.as_str()
+                }
+                s if s.starts_with("goto") => {
+                    temp = write_goto(&s, &mut label_to_labelindex);
+                    temp.as_str()
+                }
+                s if s.starts_with("if-goto") => {
+                    temp = write_if_goto(&s, &mut label_to_labelindex);
+                    temp.as_str()
+                }
+
+                // Functions
+                s if s.starts_with("function") => {
+                    temp = write_function(&s, &mut label_to_labelindex);
+                    temp.as_str()
+                }
+                s if s.starts_with("return") => {
+                    temp = write_return();
+                    temp.as_str()
+                }
+                s if s.starts_with("call") => {
+                    temp = write_call(&s, &mut label_to_labelindex);
+                    temp.as_str()
+                }
+                _ => panic!("{} {}", s, " Does not match any type"),
+            };
+            println!("Translate:\n {}\n\nTo:{}\n\n", l, add);
+            out_file.write(b"//").unwrap();
+            out_file.write(s.as_bytes()).unwrap();
+            out_file.write(b"\n").unwrap();
+            out_file.write(add.as_bytes()).unwrap();
         }
-        let temp: String;
-        let add = match s {
-            // Arithemeti/Logical
-            "add" => ADD,
-            "sub" => SUB,
-            "neg" => NEG,
-            "eq" => &EQ.replace("{index}", &get_next_labelindex().to_string()),
-            "gt" => &GT.replace("{index}", &get_next_labelindex().to_string()),
-            "lt" => &LT.replace("{index}", &get_next_labelindex().to_string()),
-            "and" => AND,
-            "or" => OR,
-            "not" => NOT,
-
-            // Memory access
-            s if s.starts_with("push") => &parse_push(s),
-            s if s.starts_with("pop") => &parse_pop(s),
-
-            // Control flow
-            s if s.starts_with("label") => {
-                temp = write_label(&s, &mut label_to_labelindex);
-                temp.as_str()
-            }
-            s if s.starts_with("goto") => {
-                temp = write_goto(&s, &mut label_to_labelindex);
-                temp.as_str()
-            }
-            s if s.starts_with("if-goto") => {
-                temp = write_if_goto(&s, &mut label_to_labelindex);
-                temp.as_str()
-            }
-
-            // Functions
-            s if s.starts_with("function") => {
-                temp = write_function(&s, &mut label_to_labelindex);
-                temp.as_str()
-            }
-            s if s.starts_with("return") => {
-                temp = write_return();
-                temp.as_str()
-            }
-            s if s.starts_with("call") => {
-                temp = write_call(&s, &mut label_to_labelindex);
-                temp.as_str()
-            }
-            _ => panic!("{} {}", s, " Does not match any type"),
-        };
-        println!("Translate:\n {}\n\nTo:{}\n\n", l, add);
-        out_file.write(b"//").expect("write successfully");
-        out_file.write(s.as_bytes()).expect("write successfully");
-        out_file.write(b"\n").expect("write successfully");
-        out_file.write(add.as_bytes()).expect("write successfully");
+        static_base = cur_file_max_static_addr + 1;
     }
 }

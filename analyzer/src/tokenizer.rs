@@ -21,7 +21,6 @@ return)|\
 (?<invalidToken>.*)\
 ";
 
-
 pub struct Tokenizer {
     cur_index: usize,
     length: usize,
@@ -87,7 +86,7 @@ impl Tokenizer {
                 tokens.push(token.unwrap());
             }
         }
-        let mut xml: String = String::from("<tokens>");
+        let mut xml: String = String::from("<tokens>\n");
         for token in &tokens {
             let token_value = escape(token.value.clone());
             let token_type_str = match token.token_type {
@@ -97,7 +96,7 @@ impl Tokenizer {
                 IntegerConstant => "integerConstant",
                 StringConstant => "stringConstant",
             };
-            xml += format!("<{token_type_str}> {token_value} </{token_type_str}>").as_str();
+            xml += format!("<{token_type_str}> {token_value} </{token_type_str}>\n").as_str();
         }
         xml += "</tokens>";
         return Tokenizer {
@@ -113,15 +112,23 @@ impl Tokenizer {
     }
 
     pub fn advance(&mut self) {
-        if self.cur_index >= self.length {
+        if self.cur_index >= self.tokens.len()-1 {
             panic!("Advance called on exhausted tokenizer");
         }
         self.cur_index += 1;
-        &self.tokens[self.cur_index - 1];
+        println!()
+    }
+
+    pub fn backward(&mut self) {
+        if self.cur_index == 0 {
+            panic!("Advance called on exhausted tokenizer");
+        }
+        self.cur_index -= 1;
     }
 
     pub fn get_token(&self) -> Token {
         let t = &self.tokens[self.cur_index];
+        println!("index: {}, value: {}", self.cur_index, t.value);
         return Token {
             token_type: t.token_type.clone(),
             value: t.value.clone(),

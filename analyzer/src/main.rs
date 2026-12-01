@@ -1,41 +1,52 @@
-mod types;
-mod tokenizer;
 mod compilationengine;
-use std::{env, fs, io::Write, path::Path};
+mod tokenizer;
+mod types;
+use std::{
+    env, fs,
+    io::Write,
+    path::{Path, PathBuf},
+};
 
-use quick_xml::escape::escape;
-use regex::Regex;
-
-use crate::tokenizer::Tokenizer;
+use crate::{compilationengine::CompilationEngine, tokenizer::Tokenizer};
 fn main() {
-    let in_file_path_str = &env::args().collect::<Vec<String>>()[1];
-    let in_file_path = Path::new(in_file_path_str);
-    let parent_dir = in_file_path.parent().unwrap();
-    let file_name = in_file_path.file_stem().unwrap();
+    let path_arg = PathBuf::from(&env::args().collect::<Vec<String>>()[1]);
+    let mut fpaths: Vec<PathBuf> = vec![];
+    if Path::is_file(&path_arg) {
+        fpaths.push(path_arg);
+    } else {
+        for fpath in fs::read_dir(path_arg).unwrap() {
+            let fpath = fpath.unwrap().path();
+            if fpath.extension().is_some_and(|ext| ext == "jack") {
+                fpaths.push(fpath);
+            }
+        }
+    }
 
-    let mut tokenizer_output_file =
-        fs::File::create(parent_dir.join(file_name.to_str().unwrap().to_string() + "Tmy.xml"))
+    for fpath in fpaths {
+        println!("Compiling {:?}", fpath);
+        let parent_dir = fpath.parent().unwrap();
+        let file_name = fpath.file_stem().unwrap();
+
+        let mut tokenizer_output_file =
+            fs::File::create(parent_dir.join(file_name.to_str().unwrap().to_string() + "T.xml"))
+                .unwrap();
+        let mut analyzer_output_file =
+            fs::File::create(parent_dir.join(file_name.to_str().unwrap().to_string() + ".xml"))
+                .unwrap();
+
+        let tokenizer = Tokenizer::new(&fpath);
+        tokenizer_output_file
+            .write(tokenizer.get_xml().as_bytes())
             .unwrap();
 
-    let tokenizer = Tokenizer::new(&in_file_path);
-    // let captures = re.captures("42AVD").unwrap();
-    // let invalid = captures.get(6);
-    // if invalid != None {
-    //     panic!("Invalid token found: {:?}", invalid.unwrap())
-    // }
-    tokenizer_output_file.write(tokenizer.get_xml().as_bytes()).unwrap();
+        let mut compilationengine = CompilationEngine::new(tokenizer);
+        let compiled = compilationengine.compile();
+        for mut line in compiled.lines() {
+            line = line.trim();
+            if line.len() > 0 {
+                analyzer_output_file.write(line.as_bytes()).unwrap();
+                analyzer_output_file.write(b"\n").unwrap();
+            }
+        }
+    }
 }
-
-// fn main() { 
-//     let PAT = "(?<whiteSpace>\\s)";
-//     let RE = Regex::new(PAT).unwrap();
-//     for m in RE.captures_iter("\r\r\r") {
-//         if m.name("whiteSpace") != None {
-//             let s = m.get_match();
-//             println!("Found whitespace: {:?}", s);
-//         } else {
-//             let s = m.get_match();
-//             println!("Found non whitespace: {:?}", s);
-//         }
-//     }
-// }

@@ -1,10 +1,25 @@
+use std::fmt;
+
 #[derive(Clone, Copy, Debug)]
+
 pub enum TokenType {
     Keyword,
     Symbol,
     IntegerConstant,
     StringConstant,
-    Identifier
+    Identifier,
+}
+
+impl fmt::Display for TokenType {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            TokenType::Keyword => write!(f, "keyword"),
+            TokenType::Symbol => write!(f, "symbol"),
+            TokenType::IntegerConstant => write!(f, "integerConstant"),
+            TokenType::StringConstant => write!(f, "stringConstant"),
+            TokenType::Identifier => write!(f, "identifier"),
+        }
+    }
 }
 
 pub enum ElementType {
@@ -36,11 +51,11 @@ pub enum ElementType {
     ExpressionList,
     Op,
     UnaryOp,
-    KeywordConstant
+    KeywordConstant,
 }
 
 #[derive(Debug)]
 pub struct Token {
     pub token_type: TokenType,
-    pub value: String
+    pub value: String,
 }
